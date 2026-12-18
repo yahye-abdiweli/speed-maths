@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Speed Maths</title>
+<style>
+:root{--bg:#131d28;--pn:#1d2f45;--ln:#33506f;--tx:#e8eef5;--mu:#93a7bd;--ac:#4c8df6;--g:#43d17a;--r:#ff5f57;--y:#ffd60a}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+button{font:inherit;cursor:pointer;border:0;border-radius:8px}
+.wrap{max-width:880px;margin:0 auto;padding:28px 20px 60px}
+header{display:flex;align-items:center;gap:12px;margin-bottom:26px}
+header h1{font-size:26px;font-weight:600;margin:0;letter-spacing:.2px}
+header span{color:var(--mu);font-size:14px}
+.card{background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:20px;margin-bottom:16px}
+h2{font-size:15px;text-transform:uppercase;letter-spacing:.8px;color:var(--mu);margin:0 0 12px;font-weight:600}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.mode{background:#22364f;border:2px solid transparent;color:var(--tx);text-align:left;padding:14px 16px;min-height:110px}
+.mode[aria-pressed="true"]{border-color:var(--ac);background:#24405f}
+.mode b{display:block;font-size:18px;margin-bottom:4px}
+.mode small{color:var(--mu);display:block;line-height:1.35}
+.mode .best{margin-top:8px;color:var(--y);font-size:13px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.seg button{background:#22364f;color:var(--tx);padding:9px 16px;min-height:42px}
+.seg button[aria-pressed="true"]{background:var(--ac)}
+.go{background:var(--g);color:#08240f;font-weight:700;padding:12px 28px;min-height:48px;font-size:17px;margin-left:auto}
+.go:hover{filter:brightness(1.08)}
+#game{display:none}
+.bar{display:flex;justify-content:space-between;align-items:center;font-size:18px;margin-bottom:18px}
+.bar .t{font-variant-numeric:tabular-nums;font-weight:700}
+.bar .t.low{color:var(--r)}
+.q{font-size:clamp(28px,6vw,52px);font-weight:600;text-align:center;margin:34px 0 10px;font-variant-numeric:tabular-nums;min-height:1.3em}
+.ctx{text-align:center;color:var(--mu);font-size:16px;min-height:1.4em;margin-bottom:18px}
+.ans{display:block;margin:0 auto;width:min(340px,90%);font:600 32px/1.2 inherit;font-variant-numeric:tabular-nums;text-align:center;background:#0f1822;color:var(--tx);border:2px solid var(--ln);border-radius:10px;padding:12px}
+.ans:focus{outline:none;border-color:var(--ac)}
+.hint{text-align:center;color:var(--mu);font-size:13px;margin-top:12px}
+.flash{text-align:center;color:var(--y);min-height:1.4em;margin-top:10px;font-size:15px}
+.end{display:none;text-align:center}
+.end .big{font-size:64px;font-weight:700;margin:6px 0}
+.end .sub{color:var(--mu)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:18px 0}
+.stat{background:#22364f;border-radius:10px;padding:12px}
+.stat b{display:block;font-size:22px}
+.stat span{color:var(--mu);font-size:13px}
+.miss{text-align:left;margin-top:14px}
+.miss li{margin:4px 0;color:var(--mu)}
+.miss li b{color:var(--tx);font-weight:600}
+svg text{fill:var(--mu);font-size:11px}
+.btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+.btns button{background:#22364f;color:var(--tx);padding:11px 22px;min-height:44px}
+.btns .go{margin:0}
+@media (max-width:600px){.go{margin-left:0;width:100%}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+ <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="2" y="2" width="26" height="26" rx="7" fill="#4c8df6"/><path d="M9 15h12M15 9v12" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>
+ <h1>Speed Maths</h1><span>mental arithmetic against the clock</span>
+</header>
+
+<section id="menu">
+ <div class="card">
+  <h2>Mode</h2>
+  <div class="modes" id="modes"></div>
+ </div>
+ <div class="card">
+  <h2>Duration</h2>
+  <div class="row">
+   <div class="seg row" id="durs"></div>
+   <button class="go" id="start">Start</button>
+  </div>
+ </div>
+ <div class="card">
+  <h2>Your last 20 scores in this mode</h2>
+  <div id="hist"></div>
+ </div>
+</section>
+
+<section id="game" class="card">
+ <div class="bar"><span>Score <b id="score">0</b></span><span class="t" id="time">2:00</span></div>
+ <div class="q" id="q"></div>
+ <div class="ctx" id="ctx"></div>
+ <input class="ans" id="ans" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Your answer">
+ <div class="flash" id="flash"></div>
+ <div class="hint" id="hint">Type the answer. It moves on as soon as it's right.</div>
+</section>
+
+<section id="end" class="card end">
+ <div class="sub" id="endMode"></div>
+ <div class="big" id="endScore"></div>
+ <div class="sub" id="endNote"></div>
+ <div class="stats" id="endStats"></div>
+ <ul class="miss" id="endMiss"></ul>
+ <div class="btns"><button class="go" id="again">Play again</button><button id="back">Change mode</button></div>
+</section>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const RI=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const r2=x=>Math.round(x*100)/100;
+const fmt=(x,dp=0)=>Number(x).toLocaleString('en-GB',{minimumFractionDigits:dp,maximumFractionDigits:dp});
+const STOCKS=[['TSLA',150,260,0.30],['NFLX',420,560,0.75],['TSCO',260,340,0.45],['AZN',780,980,1.35],['DUOL',200,300,0.40]];
+
+/* ---------- arithmetic: the four operations within a range ---------- */
+function arith(a1,a2,m1,m2){
+ const op=RI(0,3);
+ if(op===0){const a=RI(a1,a2),b=RI(a1,a2);return{q:`${a} + ${b}`,a:a+b};}
+ if(op===1){const a=RI(a1,a2),b=RI(a1,a2);return{q:`${a+b} − ${a}`,a:b};}
+ if(op===2){const a=RI(m1[0],m1[1]),b=RI(m2[0],m2[1]);return{q:`${a} × ${b}`,a:a*b};}
+ const a=RI(m1[0],m1[1]),b=RI(m2[0],m2[1]);return{q:`${a*b} ÷ ${a}`,a:b};
+}
+
+/* ---------- desk maths: the sums a trading sim actually asks for ---------- */
+const DESK=[
+ ()=>{const[s,lo,hi,off]=pick(STOCKS),p=r2(RI(lo*100,hi*100)/100),side=pick(['bid','offer']);
+  return{q:`${s} ${fmt(p,2)} ${side==='bid'?'−':'+'} ${fmt(off,2)}`,ctx:`Your ${side} on ${s}: REFPRICE ${side==='bid'?'minus':'plus'} the spread`,a:r2(side==='bid'?p-off:p+off),dp:2};},
+ ()=>{const[s,lo,hi]=pick(STOCKS),p=RI(lo,hi),m=pick([1,1.2,1.4,1.6,2,2.4,2.8,3,3.6,4]),sh=Math.round(m*1e6/p/100)*100;
+  return{q:`$${m}m ÷ $${p}`,ctx:`How many ${s} shares is $${m}m? Nearest 100`,a:sh,tol:100,unit:'shares'};},
+ ()=>{const f=20,h=r2(RI(10,60)/10);
+  return{q:`$${h}m of $${f}m`,ctx:'What % of the fund is that? 1 decimal place',a:Math.round(h/f*1000)/10,dp:1,unit:'%'};},
+ ()=>{const[s,lo,hi]=pick(STOCKS),p=RI(lo,hi),bp=pick([5,8,10,12,15,20,25,30,40,50]),paid=r2(p*(1+bp/10000));
+  return{q:`${fmt(paid,2)} vs ${fmt(p,2)}`,ctx:`You paid ${fmt(paid,2)} for ${s}, REFPRICE ${p}. How many bp over? Nearest bp`,a:Math.round((paid/p-1)*10000),tol:1,unit:'bp'};},
+ ()=>{const n=pick([500,1000,1500,2000,2500,3000,4000,5000]),[s,lo,hi]=pick(STOCKS),b=r2(RI(lo*100,hi*100)/100),d=pick([0.2,0.35,0.5,0.6,0.8,1.2,1.5,2]),up=Math.random()<0.6,sell=r2(up?b+d:b-d);
+  return{q:`${fmt(n)} × (${fmt(sell,2)} − ${fmt(b,2)})`,ctx:`Bought ${fmt(n)} ${s} at ${fmt(b,2)}, sold at ${fmt(sell,2)}. P&L in $`,a:Math.round(n*(sell-b)),unit:'$'};},
+ ()=>{const[s,lo,hi]=pick(STOCKS),n=pick([1000,2000,2500,3000,4000,5000,8000,10000]),p=RI(lo,hi);
+  return{q:`${fmt(n)} × $${p}`,ctx:`Notional of ${fmt(n)} ${s}, in $k (1 decimal place if needed)`,a:n*p/1000,dp:1,unit:'$k'};},
+ ()=>{const[s,lo,hi]=pick(STOCKS),a=RI(lo,hi),pct=pick([-4,-3,-2.5,-2,-1.5,-1,1,1.5,2,2.5,3,4]),b=r2(a*(1+pct/100));
+  return{q:`${a} → ${fmt(b,2)}`,ctx:`${s} % change, 1 decimal place (negative for a fall)`,a:Math.round((b/a-1)*1000)/10,dp:1,unit:'%'};},
+ ()=>{const m=pick([0.5,1,1.5,2,2.8,3,4,5]),c=pick([0.3,0.5]);
+  return{q:`${c}% of $${m}m`,ctx:'Commission in $',a:Math.round(m*1e6*c/100),unit:'$'};},
+ ()=>{const[s,lo,hi]=pick(STOCKS),p=RI(lo,hi),from=pick([19,20,22,25,27]),to=pick([10,12]),sh=Math.round((from-to)/100*20e6/p/100)*100;
+  return{q:`${from}% → ${to}% of $20m at $${p}`,ctx:`Bad news on ${s}: shares to sell, nearest 100`,a:sh,tol:100,unit:'shares'};},
+ ()=>{const[s,lo,hi]=pick(STOCKS),p=r2(RI(lo*100,hi*100)/100),pct=pick([0.1,0.15,0.2,0.3,0.5]);
+  return{q:`${pct}% of ${fmt(p,2)}`,ctx:`Half the spread on ${s}, 2 decimal places`,a:r2(p*pct/100),dp:2};},
+];
+
+const MODES={
+ easy:{name:'Easy',desc:'+ − up to 50, × ÷ up to 10 × 10',gen:()=>arith(2,50,[2,10],[2,10]),target:60},
+ normal:{name:'Normal',desc:'+ − 2 to 100, × ÷ 2–12 × 2–100. The standard test.',gen:()=>arith(2,100,[2,12],[2,100]),target:40},
+ hard:{name:'Hard',desc:'+ − up to 1,000, × ÷ 2–20 × 2–200',gen:()=>arith(10,1000,[2,20],[2,200]),target:25},
+ desk:{name:'Desk maths',desc:'Quotes, share sizes, % of fund, bp, P&L, notional. Esc skips.',gen:()=>pick(DESK)(),target:15},
+};
+
+/* ---------- saved scores (this browser only) ---------- */
+const KEY='speedmaths.v1';
+let saved;try{saved=JSON.parse(localStorage.getItem(KEY))||{};}catch(e){saved={};}
+saved.mode=saved.mode||'normal';saved.dur=saved.dur||120;saved.hist=saved.hist||{};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(saved));}catch(e){}};
+const hist=m=>saved.hist[m+'_'+saved.dur]||[];
+
+function drawMenu(){
+ $('modes').innerHTML=Object.entries(MODES).map(([k,m])=>{const h=saved.hist[k+'_'+saved.dur]||[],best=h.length?Math.max(...h.map(x=>x.s)):null;
+  return`<button class="mode" data-m="${k}" aria-pressed="${saved.mode===k}"><b>${m.name}</b><small>${m.desc}</small><div class="best">${best===null?'No score yet':'Best '+best+' · target '+m.target}</div></button>`;}).join('');
+ $('durs').innerHTML=[60,120,180].map(d=>`<button data-d="${d}" aria-pressed="${saved.dur===d}">${d/60} min</button>`).join('');
+ drawHist();
+}
+function drawHist(){
+ const h=hist(saved.mode).slice(-20),m=MODES[saved.mode];
+ if(!h.length){$('hist').innerHTML=`<p style="color:var(--mu);margin:0">Nothing yet for ${m.name}, ${saved.dur/60} min. Target: ${m.target}.</p>`;return;}
+ const W=800,H=150,P=28,max=Math.max(m.target*1.15,...h.map(x=>x.s))||1,x=i=>P+(h.length<2?0:i*(W-2*P)/(h.length-1)),y=v=>H-P-(v/max)*(H-2*P);
+ const avg=Math.round(h.slice(-10).reduce((a,b)=>a+b.s,0)/Math.min(10,h.length));
+ $('hist').innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Score history">
+  <line x1="${P}" x2="${W-P}" y1="${y(m.target)}" y2="${y(m.target)}" stroke="#ffd60a" stroke-dasharray="5 5"/><text x="${W-P}" y="${y(m.target)-5}" text-anchor="end">target ${m.target}</text>
+  <polyline fill="none" stroke="#4c8df6" stroke-width="2.5" points="${h.map((p,i)=>x(i)+','+y(p.s)).join(' ')}"/>
+  ${h.map((p,i)=>`<circle cx="${x(i)}" cy="${y(p.s)}" r="4" fill="#4c8df6"/><text x="${x(i)}" y="${y(p.s)-9}" text-anchor="middle">${p.s}</text>`).join('')}
+ </svg><p style="color:var(--mu);margin:6px 0 0">Average of last ${Math.min(10,h.length)}: <b style="color:var(--tx)">${avg}</b> · Best: <b style="color:var(--tx)">${Math.max(...h.map(p=>p.s))}</b></p>`;
+}
+$('modes').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;saved.mode=b.dataset.m;save();drawMenu();});
+$('durs').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;saved.dur=+b.dataset.d;save();drawMenu();});
+
+/* ---------- the run ---------- */
+let G=null,timer=null;
+function next(){
+ const p=MODES[G.mode].gen();G.cur=p;G.shown=performance.now();
+ $('q').textContent=p.q;$('ctx').textContent=p.ctx||'';$('ans').value='';
+ $('hint').textContent=G.mode==='desk'?`Type the answer${p.unit?' ('+p.unit+')':''}. Esc skips.`:"Type the answer. It moves on as soon as it's right.";
+}
+function check(){
+ const v=$('ans').value.replace(/[,\s$%£]/g,'').replace(/k$/i,'');
+ if(v===''||v==='-'||v==='.'||v.endsWith('.'))return;
+ const n=Number(v),p=G.cur;if(!isFinite(n))return;
+ const ok=p.tol?Math.abs(n-p.a)<p.tol/2+1e-9||n===p.a:Math.abs(n-p.a)<1e-9;
+ // with a tolerance, wait until enough digits are typed so a prefix can't count
+ if(ok&&(!p.tol||String(Math.round(Math.abs(n))).length>=String(Math.round(Math.abs(p.a))).length)){
+  G.score++;G.times.push(performance.now()-G.shown);$('score').textContent=G.score;$('flash').textContent='';next();
+ }
+}
+function skip(){
+ if(!G||G.mode!=='desk')return;
+ const p=G.cur;G.missed.push(p);$('flash').textContent=`Answer was ${fmt(p.a,p.dp||0)}${p.unit&&p.unit!=='$'?' '+p.unit:''}`;G.skips++;next();
+}
+function start(){
+ G={mode:saved.mode,dur:saved.dur,score:0,times:[],missed:[],skips:0,end:Date.now()+saved.dur*1000};
+ $('menu').style.display='none';$('end').style.display='none';$('game').style.display='block';$('score').textContent='0';$('flash').textContent='';
+ next();$('ans').focus();tick();clearInterval(timer);timer=setInterval(tick,200);
+}
+function tick(){
+ const left=Math.max(0,Math.ceil((G.end-Date.now())/1000));
+ $('time').textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');$('time').classList.toggle('low',left<=10);
+ if(left<=0)finish();
+}
+function finish(){
+ clearInterval(timer);timer=null;const m=MODES[G.mode],k=G.mode+'_'+G.dur,h=saved.hist[k]=saved.hist[k]||[],prevBest=h.length?Math.max(...h.map(x=>x.s)):null;
+ h.push({s:G.score,d:Date.now()});if(h.length>200)h.shift();save();
+ $('game').style.display='none';$('end').style.display='block';
+ $('endMode').textContent=`${m.name} · ${G.dur/60} min`;$('endScore').textContent=G.score;
+ const per=G.score/(G.dur/60),avg=G.times.length?G.times.reduce((a,b)=>a+b,0)/G.times.length/1000:0,slow=G.times.length?Math.max(...G.times)/1000:0;
+ $('endNote').textContent=prevBest===null?'First score in this mode.':G.score>prevBest?`New best, up from ${prevBest}.`:`Best is ${prevBest}. Target ${m.target}.`;
+ $('endStats').innerHTML=[[fmt(per,1),'per minute'],[fmt(avg,1)+'s','average per answer'],[fmt(slow,1)+'s','slowest answer'],...(G.mode==='desk'?[[G.skips,'skipped']]:[])].map(([b,s])=>`<div class="stat"><b>${b}</b><span>${s}</span></div>`).join('');
+ $('endMiss').innerHTML=G.missed.slice(-8).map(p=>`<li>${p.ctx}: <b>${p.q}</b> = ${fmt(p.a,p.dp||0)}</li>`).join('');
+ $('again').focus();
+}
+$('ans').addEventListener('input',check);
+$('ans').addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();skip();}});
+$('start').addEventListener('click',start);
+$('again').addEventListener('click',start);
+$('back').addEventListener('click',()=>{$('end').style.display='none';$('menu').style.display='block';drawMenu();});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&$('menu').style.display!=='none'&&document.activeElement.tagName!=='BUTTON')start();});
+drawMenu();
+</script>
+</body>
+</html>
